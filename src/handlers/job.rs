@@ -1,10 +1,10 @@
 //! `ab job history` and `ab job output`. Port of `handlers/job.py`. Owned by P3-F.
 
+use crate::core::RecordExt;
 use crate::core::jobs::{OutputStream, get_job_detail, get_job_output, get_user_job_history};
 use crate::core::parse::{base_job_id, user_from_userid};
 use crate::core::ui::{build_job_history_rows, muted, render_table};
 use crate::core::users::current_user;
-use crate::core::{DEFAULT_JOB_OUTPUT_TAIL_LINES, RecordExt};
 use crate::error::{Result, die};
 use crate::pyfmt;
 use crate::render::console;
@@ -39,8 +39,9 @@ pub fn cmd_job_history(limit: i64) -> Result<()> {
     Ok(())
 }
 
-/// `cmd_job_output(jobid=, stderr=)`.
-pub fn cmd_job_output(jobid: &str, stderr: bool) -> Result<()> {
+/// `cmd_job_output(jobid=, stderr=)` with a line limit (0: all).
+pub fn cmd_job_output(jobid: &str, stderr: bool, lines: i64) -> Result<()> {
+    let lines = usize::try_from(lines).map_err(|_| die("--lines must be non-negative"))?;
     let stream = if stderr {
         OutputStream::Stderr
     } else {
@@ -62,16 +63,13 @@ pub fn cmd_job_output(jobid: &str, stderr: bool) -> Result<()> {
         }
     }
 
-    let (output_path, output_text) =
-        get_job_output(jobid, stream, DEFAULT_JOB_OUTPUT_TAIL_LINES, None)?;
+    let (output_path, output_text) = get_job_output(jobid, stream, lines, None)?;
 
     let out = console::stdout();
     let mut header = muted(&output_path.display().to_string());
-    if pyfmt::splitlines(&output_text).len() >= DEFAULT_JOB_OUTPUT_TAIL_LINES {
-        header.append(
-            &format!(" · last {DEFAULT_JOB_OUTPUT_TAIL_LINES} lines"),
-            None,
-        );
+    if lines > 0 && pyfmt::splitlines(&output_text).len() >= lines {
+        let unit = if lines == 1 { "line" } else { "lines" };
+        header.append(&format!(" · last {lines} {unit}"), None);
     }
     out.print(&header);
 

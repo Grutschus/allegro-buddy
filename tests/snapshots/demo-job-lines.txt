@@ -1,0 +1,3 @@
+@TMP@/demo/slurm-70090.out · last 2 lines
+shard 64/64 done (5.0M rows)
+wrote /scratch/alice/corpus/clean.parquet (5.0M rows, 1.8G)
