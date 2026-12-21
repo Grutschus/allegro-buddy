@@ -1,6 +1,8 @@
 //! `ab job history` and `ab job output`. Port of `handlers/job.py`. Owned by P3-F.
 
-use crate::core::jobs::{OutputStream, get_job_detail, get_job_output, get_user_job_history};
+use crate::core::jobs::{
+    OutputStream, checked_job_output_path, get_job_detail, get_user_job_history, read_log_tail,
+};
 use crate::core::parse::{base_job_id, user_from_userid};
 use crate::core::ui::{build_job_history_rows, muted, render_table};
 use crate::core::users::current_user;
@@ -39,15 +41,15 @@ pub fn cmd_job_history(limit: i64) -> Result<()> {
     Ok(())
 }
 
-/// `cmd_job_output(jobid=, stderr=)`.
-pub fn cmd_job_output(jobid: &str, stderr: bool) -> Result<()> {
+/// `cmd_job_output(jobid=, stderr=)` with optional live following.
+pub fn cmd_job_output(jobid: &str, stderr: bool, follow: bool) -> Result<()> {
     let stream = if stderr {
         OutputStream::Stderr
     } else {
         OutputStream::Stdout
     };
 
-    // Pre-check ownership for a clearer error than get_job_output's "could not resolve".
+    // Pre-check ownership for a clearer error than "could not resolve".
     // Python: `get_job_detail(jobid) or get_job_detail(base_job_id(jobid))`.
     let detail = match get_job_detail(jobid)? {
         Some(detail) if !detail.is_empty() => Some(detail),
@@ -62,11 +64,18 @@ pub fn cmd_job_output(jobid: &str, stderr: bool) -> Result<()> {
         }
     }
 
-    let (output_path, output_text) =
-        get_job_output(jobid, stream, DEFAULT_JOB_OUTPUT_TAIL_LINES, None)?;
-
+    let output_path = checked_job_output_path(jobid, stream, None)?;
     let out = console::stdout();
-    let mut header = muted(&output_path.display().to_string());
+    let path = output_path.to_string_lossy();
+    let mut header = muted(&path);
+    if follow {
+        out.print(&header);
+        let lines = DEFAULT_JOB_OUTPUT_TAIL_LINES.to_string();
+        return Err(crate::core::slurm::exec_replace(&[
+            "tail", "-n", &lines, "-f", "--", &path,
+        ]));
+    }
+    let output_text = read_log_tail(&output_path, DEFAULT_JOB_OUTPUT_TAIL_LINES)?;
     if pyfmt::splitlines(&output_text).len() >= DEFAULT_JOB_OUTPUT_TAIL_LINES {
         header.append(
             &format!(" · last {DEFAULT_JOB_OUTPUT_TAIL_LINES} lines"),
@@ -81,4 +90,22 @@ pub fn cmd_job_output(jobid: &str, stderr: bool) -> Result<()> {
     }
     out.print(&Text::new(output_text.trim_end_matches('\n')));
     Ok(())
+}
+
+#[test]
+fn follow_running_job_stderr() {
+    use crate::core::slurm::fake::{FakeSlurm, ok};
+    use crate::hooks::testing::Ctx;
+
+    let path = "tests/fake-slurm/slurm-70090.out";
+    let slurm = FakeSlurm::always(ok(&format!("JobId=123 JobState=RUNNING StdErr={path}")));
+    let _ctx = Ctx::default().slurm(slurm.clone()).install();
+    assert_eq!(
+        cmd_job_output("123", true, true),
+        Err(crate::AbError::Exit(0))
+    );
+    assert_eq!(
+        slurm.calls().last().unwrap(),
+        &["tail", "-n", "200", "-f", "--", path]
+    );
 }

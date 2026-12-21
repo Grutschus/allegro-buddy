@@ -17,7 +17,7 @@
   l                  join a running dev job (short for ab dev login)                                
   free               show free GPUs and cluster resources                                           
   info               show your partitions and a cluster summary                                     
-  job                show finished jobs and their output                                            
+  job                show job history and live output                                               
   node               show which jobs use a node's GPUs, CPUs and memory                             
   queue, q           show your jobs in the queue                                                    
   why                explain what a pending job is waiting for                                      

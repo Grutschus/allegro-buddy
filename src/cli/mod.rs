@@ -223,7 +223,11 @@ pub fn dispatch(action: Action, args: &Args) -> Result<()> {
         }
         Action::Node | Action::Gpualloc => resources::cmd_node(args.opt_str("node")),
         Action::JobHistory => handlers::job::cmd_job_history(args.int("limit")),
-        Action::JobOutput => handlers::job::cmd_job_output(args.str("jobid"), args.flag("stderr")),
+        Action::JobOutput => handlers::job::cmd_job_output(
+            args.str("jobid"),
+            args.flag("stderr"),
+            args.flag("follow"),
+        ),
         Action::DevStart => dev::cmd_dev_start(&dev::DevStartArgs {
             partition: args.str("partition").to_owned(),
             time_limit: args.str("time_limit").to_owned(),

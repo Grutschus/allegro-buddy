@@ -890,14 +890,12 @@ fn tail_lines_bytes(
     Ok(blocks.concat())
 }
 
-/// `get_job_output(job_id, stream=, tail_lines=, user=)` -> (path, text), with the
-/// Python die() messages for unresolvable/missing/non-file paths.
-pub fn get_job_output(
+/// Path checks from `get_job_output`, shared by one-shot and live output.
+pub fn checked_job_output_path(
     job_id: &str,
     stream: OutputStream,
-    tail_lines: usize,
     user: Option<&str>,
-) -> Result<(PathBuf, String)> {
+) -> Result<PathBuf> {
     let stream_name = stream.as_str();
     let Some(path) = resolve_job_output_path(job_id, stream, user)? else {
         return Err(die(format!(
@@ -916,8 +914,7 @@ pub fn get_job_output(
             path.display()
         )));
     }
-    let text = read_log_tail(&path, tail_lines)?;
-    Ok((path, text))
+    Ok(path)
 }
 
 /// `find_dev_jobs(user, job_id=)`: active (not COMPLETING) `ab-dev` jobs, RUNNING first,
