@@ -384,7 +384,7 @@ const GPUALLOC: Command = Command {
 
 const JOB: Command = Command::group(
     "job",
-    "show finished jobs and their output",
+    "show job history and live output",
     &[
         Command {
             params: &[Param {
@@ -406,6 +406,7 @@ const JOB: Command = Command::group(
                     ..Param::argument("jobid", true)
                 },
                 Param::flag(&["--stderr"], "stderr", "show stderr instead of stdout"),
+                Param::flag(&["-f", "--follow"], "follow", "follow output until Ctrl-C"),
             ],
             ..Command::leaf(
                 "output",

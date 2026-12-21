@@ -29,7 +29,8 @@ This installs two equal commands, `ab` and `allegro-buddy`. Upgrade with
 | `ab why [JOBID] [--fix]` | Why a job waits, and the one change that starts it now |
 | `ab node [NODE]` | Which jobs use a node's GPUs, CPUs and memory, and for how long |
 | `ab dev start / login / status / stop` | A detached dev allocation; `ab l` logs in |
-| `ab job history / output` | Your finished jobs and their output |
+| `ab job history` | Your finished jobs |
+| `ab job output JOBID [-f]` | Show a job's output; `-f` follows new output until Ctrl-C |
 | `ab config show` | Every setting and where it came from |
 
 Every command has `-h`.
