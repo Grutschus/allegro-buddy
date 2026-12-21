@@ -405,6 +405,12 @@ const JOB: Command = Command::group(
                     completer: Some(Completer::JobHistory),
                     ..Param::argument("jobid", true)
                 },
+                Param {
+                    ty: ParamType::Int,
+                    default: Const::Int(crate::core::DEFAULT_JOB_OUTPUT_TAIL_LINES as i64),
+                    show_default: ShowDefault::Yes,
+                    ..Param::option(&["-n", "--lines"], "lines").help("lines to show (0: all)")
+                },
                 Param::flag(&["--stderr"], "stderr", "show stderr instead of stdout"),
             ],
             ..Command::leaf(

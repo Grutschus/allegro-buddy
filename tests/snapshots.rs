@@ -49,6 +49,7 @@ const CASES: &[Case] = &[
     case("demo-node-cpu", &["node", "cmp201"]),
     case("demo-job-history", &["job", "history"]),
     case("demo-job-output", &["job", "output", "70090"]),
+    case("demo-job-lines", &["job", "output", "70090", "-n", "2"]),
     case("demo-dev-status", &["dev", "status"]),
     Case {
         mutating: &["sbatch --parsable --job-name=ab-dev --partition=gpu"],
